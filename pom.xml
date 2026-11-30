@@ -106,6 +106,7 @@
         <commons-compress.version>1.28.0</commons-compress.version>
         <ivy.version>2.6.0</ivy.version>
         <zookeeper.version>3.10.0</zookeeper.version>
+        <dnsjava.version>3.7.1</dnsjava.version>
         <jettison.version>1.5.7</jettison.version>
         <zstd-jni.version>1.5.7-29</zstd-jni.version>
         <snappy-java.version>1.1.10.12</snappy-java.version>
@@ -114,6 +115,7 @@
         <compress-lzf.version>1.2.1</compress-lzf.version>
         <protobuf.version>3.25.9</protobuf.version>
         <grpc.version>1.86.0</grpc.version>
+        <conscrypt.version>2.10.0</conscrypt.version>
         <jetbrains-annotations.version>17.0.0</jetbrains-annotations.version>
         <nimbus-jose-jwt.version>9.48</nimbus-jose-jwt.version>
         <bouncycastle.version>1.87</bouncycastle.version>
@@ -170,7 +172,7 @@
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
-            <!-- Fixes https://security.snyk.io/vuln/SNYK-JAVA-COMGOOGLEPROTOBUF-8055227 and -8055228 in gcs-connector@hadoop3-2.2.33 -->
+            <!-- Fixes https://security.snyk.io/vuln/SNYK-JAVA-COMGOOGLEPROTOBUF-8055227 and -8055228 in gcs-connector@hadoop3-2.2.35 -->
             <dependency>
                 <groupId>com.google.protobuf</groupId>
                 <artifactId>protobuf-bom</artifactId>
@@ -203,7 +205,7 @@
             <!-- Whole-family BOMs: keep every artifact in the family aligned (a single managed entry would
                  leave siblings behind, e.g. log4j-core bumped but log4j-api stale). Version-only, applied
                  on demand: pulled in only when spark/gcs actually request the family. -->
-            <!-- Fixes https://security.snyk.io/vuln/SNYK-JAVA-ORGAPACHELOGGINGLOG4J-15967769 in spark-core_2.12@3.5.9 -->
+            <!-- Fixes https://security.snyk.io/vuln/SNYK-JAVA-ORGAPACHELOGGINGLOG4J-15967769 and -15967804 in spark-core_2.12@3.5.10 -->
             <dependency>
                 <groupId>org.apache.logging.log4j</groupId>
                 <artifactId>log4j-bom</artifactId>
@@ -211,7 +213,7 @@
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
-            <!-- Fixes https://security.snyk.io/vuln/SNYK-JAVA-IOGRPC-13786834 in gcs-connector@hadoop3-2.2.33 -->
+            <!-- Fixes https://security.snyk.io/vuln/SNYK-JAVA-IOGRPC-13786834 in gcs-connector@hadoop3-2.2.35 -->
             <dependency>
                 <groupId>io.grpc</groupId>
                 <artifactId>grpc-bom</artifactId>
@@ -241,49 +243,61 @@
 
             <!-- Forced safe versions of vulnerable transitive dependencies. -->
             <dependency>
-                <!-- Fixes https://security.snyk.io/vuln/SNYK-JAVA-ORGAPACHECOMMONS-6254296 in spark-core_2.12@3.5.9 -->
+                <!-- Fixes https://security.snyk.io/vuln/SNYK-JAVA-ORGAPACHECOMMONS-6254296 in spark-core_2.12@3.5.10 -->
                 <groupId>org.apache.commons</groupId>
                 <artifactId>commons-compress</artifactId>
                 <version>${commons-compress.version}</version>
             </dependency>
             <dependency>
-                <!-- Fixes https://security.snyk.io/vuln/SNYK-JAVA-ORGAPACHEIVY-19432141 in spark-core_2.12@3.5.9 and gremlin-server@3.7.3 -->
+                <!-- Fixes https://security.snyk.io/vuln/SNYK-JAVA-ORGAPACHEIVY-19432141 in gremlin-server@3.7.3 and spark-core_2.12@3.5.10 -->
                 <groupId>org.apache.ivy</groupId>
                 <artifactId>ivy</artifactId>
                 <version>${ivy.version}</version>
             </dependency>
             <dependency>
-                <!-- Fixes https://security.snyk.io/vuln/SNYK-JAVA-ORGAPACHEZOOKEEPER-15443353 in spark-core_2.12@3.5.9 -->
+                <!-- Fixes https://security.snyk.io/vuln/SNYK-JAVA-ORGAPACHEZOOKEEPER-5961102 in spark-core_2.12@3.5.10 -->
                 <groupId>org.apache.zookeeper</groupId>
                 <artifactId>zookeeper</artifactId>
                 <version>${zookeeper.version}</version>
             </dependency>
             <dependency>
-                <!-- Fixes https://security.snyk.io/vuln/SNYK-JAVA-ORGCODEHAUSJETTISON-3168085 in spark-hadoop-cloud_2.12@3.5.9 -->
+                <!-- Fixes https://security.snyk.io/vuln/SNYK-JAVA-DNSJAVA-7547403, -7547404 and -7547405 in zookeeper@3.10.0 -->
+                <groupId>dnsjava</groupId>
+                <artifactId>dnsjava</artifactId>
+                <version>${dnsjava.version}</version>
+            </dependency>
+            <dependency>
+                <!-- Fixes https://security.snyk.io/vuln/SNYK-JAVA-ORGCONSCRYPT-23051945 in grpc-bom@1.86.0 -->
+                <groupId>org.conscrypt</groupId>
+                <artifactId>conscrypt-openjdk-uber</artifactId>
+                <version>${conscrypt.version}</version>
+            </dependency>
+            <dependency>
+                <!-- Fixes https://security.snyk.io/vuln/SNYK-JAVA-ORGCODEHAUSJETTISON-3168085 in spark-hadoop-cloud_2.12@3.5.10 -->
                 <groupId>org.codehaus.jettison</groupId>
                 <artifactId>jettison</artifactId>
                 <version>${jettison.version}</version>
             </dependency>
             <dependency>
-                <!-- Fixes https://security.snyk.io/vuln/SNYK-JAVA-COMGITHUBLUBEN-19653585 in spark-core_2.12@3.5.9 -->
+                <!-- Fixes https://security.snyk.io/vuln/SNYK-JAVA-COMGITHUBLUBEN-19653585, -19659571, -19659584, -19659603, -19659617 and -19778368 in spark-core_2.12@3.5.10 -->
                 <groupId>com.github.luben</groupId>
                 <artifactId>zstd-jni</artifactId>
                 <version>${zstd-jni.version}</version>
             </dependency>
             <dependency>
-                <!-- Fixes https://security.snyk.io/vuln/SNYK-JAVA-ORGXERIALSNAPPY-19778376, -19964086 and -19964087 in spark-core_2.12@3.5.9 -->
+                <!-- Fixes https://security.snyk.io/vuln/SNYK-JAVA-ORGXERIALSNAPPY-19778376 and -19964087 in spark-core_2.12@3.5.10 -->
                 <groupId>org.xerial.snappy</groupId>
                 <artifactId>snappy-java</artifactId>
                 <version>${snappy-java.version}</version>
             </dependency>
             <dependency>
-                <!-- Fixes https://security.snyk.io/vuln/SNYK-JAVA-COMNING-21280278 in spark-core_2.12@3.5.9 -->
+                <!-- Fixes https://security.snyk.io/vuln/SNYK-JAVA-COMNING-21280278 in spark-core_2.12@3.5.10 -->
                 <groupId>com.ning</groupId>
                 <artifactId>compress-lzf</artifactId>
                 <version>${compress-lzf.version}</version>
             </dependency>
             <dependency>
-                <!-- Fixes https://security.snyk.io/vuln/SNYK-JAVA-ORGAPACHEPARQUET-19666552 in spark-sql_2.12@3.5.9 -->
+                <!-- Fixes https://security.snyk.io/vuln/SNYK-JAVA-ORGAPACHEPARQUET-19666552 in spark-sql_2.12@3.5.10 -->
                 <groupId>org.apache.parquet</groupId>
                 <artifactId>parquet-hadoop</artifactId>
                 <version>${parquet-hadoop.version}</version>
@@ -314,7 +328,7 @@
                 <version>${parquet-hadoop.version}</version>
             </dependency>
             <dependency>
-                <!-- Fixes https://security.snyk.io/vuln/SNYK-JAVA-ORGAPACHECOMMONS-6475534 in gremlin-core@3.7.3 -->
+                <!-- Fixes https://security.snyk.io/vuln/SNYK-JAVA-ORGAPACHECOMMONS-6475528 and -6475534 in gremlin-core@3.7.3 -->
                 <groupId>org.apache.commons</groupId>
                 <artifactId>commons-configuration2</artifactId>
                 <version>2.10.1</version>
@@ -332,13 +346,14 @@
                 <version>${nimbus-jose-jwt.version}</version>
             </dependency>
             <dependency>
-                <!-- Fixes https://security.snyk.io/vuln/SNYK-JAVA-ORGBOUNCYCASTLE-18512520 in aerospike-client-bc-jdk8@10.5.0 -->
+                <!-- Fixes https://security.snyk.io/vuln/SNYK-JAVA-ORGBOUNCYCASTLE-18512520, -18512572, -18512779, -18512810, -18518014, -18518039,
+                    -18518087, -18519010, -18519127, -18519148, -18519163, -18519180 and -18519194 in aerospike-client-bc-jdk8@10.5.0 -->
                 <groupId>org.bouncycastle</groupId>
                 <artifactId>bcprov-jdk18on</artifactId>
                 <version>${bouncycastle.version}</version>
             </dependency>
             <dependency>
-                <!-- Fixes https://security.snyk.io/vuln/SNYK-JAVA-COMGOOGLEGUAVA-20825054 in guava@31.1-jre (direct dependency of aerospike-graph-gremlin) -->
+                <!-- Fixes https://security.snyk.io/vuln/SNYK-JAVA-COMGOOGLEGUAVA-20825054 in aerospike-graph-gremlin, aerospike-graph-bulk-loader and aerospike-graph-olap -->
                 <groupId>com.google.guava</groupId>
                 <artifactId>guava</artifactId>
                 <version>${guava.version}</version>

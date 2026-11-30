@@ -93,7 +93,7 @@
         </dependency>
         <!-- Direct (not dependency-managed): this is a patched fork under a different groupId that
              replaces the excluded org.lz4:lz4-java, so nothing pulls it transitively. -->
-        <!-- Fixes https://security.snyk.io/vuln/SNYK-JAVA-ORGLZ4-14151788 in spark-core_2.12@3.5.9 -->
+        <!-- Fixes https://security.snyk.io/vuln/SNYK-JAVA-ORGLZ4-14151788 and -14219384 in spark-core_2.12@3.5.10 -->
         <dependency>
             <groupId>at.yawk.lz4</groupId>
             <artifactId>lz4-java</artifactId>

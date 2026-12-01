@@ -41,8 +41,13 @@ import org.junit.Ignore;
 import org.junit.Test;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
+import java.util.stream.Collectors;
 
 import static org.apache.tinkerpop.gremlin.process.traversal.Order.desc;
 import static org.apache.tinkerpop.gremlin.process.traversal.dsl.graph.__.bothE;
@@ -84,6 +89,62 @@ public class AlgorithmTest {
             final Map<Object, Object> savedV1 = graph.traversal().V(1).elementMap().next();
             assertEquals(0.113755d, (Double) savedV1.get(PageRankVertexProgram.PAGE_RANK), 0.00001d);
         }
+    }
+
+    @Test
+    public void testPageRankPerformsRequestedNumberOfUpdates() {
+        try (final FireflyGraph graph = FireflyGraph.open(config)) {
+            graph.traversal().V().drop().iterate();
+            final Graph tg = TinkerFactory.createModern();
+            GraphHelper.cloneElements(tg, graph);
+            waitForSummaryUpdate(graph);
+
+            // few enough updates that the convergence check cannot stop the run early, and the results for
+            // times - 1, times and times + 1 updates differ by far more than the tolerance
+            final int times = 3;
+            final List<Vertex> output = graph.traversal()
+                    .withComputer().with(QueryParameters.ALLOW_UNFILTERED_ALGORITHM, true)
+                    .with("aerospike.graph.analytics.temp.write.disabled", true)
+                    .V().pageRank().with(PageRank.times, times)
+                    .toList();
+
+            assertEquals(6L, output.size());
+            final Map<Object, Double> expected = referencePageRank(tg, 0.85d, times);
+            for (final Vertex v : output) {
+                assertEquals("vertex " + v.id(), expected.get(v.id()), v.value(PageRankVertexProgram.PAGE_RANK), 1e-9d);
+            }
+        }
+    }
+
+    // Power iteration over out-edges, starting from the uniform distribution, with teleportation and redistribution
+    // of dangling-vertex rank. This is the definition TinkerPop's PageRankVertexProgram computes for PageRank.times.
+    private static Map<Object, Double> referencePageRank(final Graph tg, final double alpha, final int steps) {
+        final List<Object> ids = new ArrayList<>();
+        tg.vertices().forEachRemaining(v -> ids.add(v.id()));
+        final int n = ids.size();
+        final Map<Object, Long> outCount = new HashMap<>();
+        ids.forEach(id -> outCount.put(id, 0L));
+        tg.edges().forEachRemaining(e -> outCount.merge(e.outVertex().id(), 1L, Long::sum));
+
+        Map<Object, Double> rank = new HashMap<>();
+        for (final Object id : ids) {
+            rank.put(id, 1.0d / n);
+        }
+        for (int step = 0; step < steps; step++) {
+            final Map<Object, Double> current = rank;
+            final Map<Object, Double> next = new HashMap<>();
+            ids.forEach(id -> next.put(id, 0.0d));
+            tg.edges().forEachRemaining(e -> next.merge(e.inVertex().id(),
+                    alpha * current.get(e.outVertex().id()) / outCount.get(e.outVertex().id()), Double::sum));
+            double teleport = 0.0d;
+            for (final Object id : ids) {
+                teleport += outCount.get(id) == 0 ? current.get(id) : (1.0d - alpha) * current.get(id);
+            }
+            final double share = teleport / n;
+            ids.forEach(id -> next.merge(id, share, Double::sum));
+            rank = next;
+        }
+        return rank;
     }
 
     @Test
@@ -562,12 +623,15 @@ public class AlgorithmTest {
             final Vertex v6 = output.stream().filter(v -> v.id().equals(6)).findFirst().get();
             //v1 and v5 are in same group, v6 separate because I removed edge connected v6 to other
             assertEquals(v5.<String>value(ConnectedComponentVertexProgram.COMPONENT), v1.<String>value(ConnectedComponentVertexProgram.COMPONENT));
+            // as in TinkerPop, the label is the smallest vertex id (as a string) in the component
+            assertEquals("1", v1.<String>value(ConnectedComponentVertexProgram.COMPONENT));
             assertEquals(v6.id().toString(), v6.value(ConnectedComponentVertexProgram.COMPONENT));
 
             // verify saved data
             final Map<Object, Object> savedV1 = graph.traversal().V(1).elementMap().next();
             final Map<Object, Object> savedV2 = graph.traversal().V(2).elementMap().next();
             assertEquals(savedV2.get(ConnectedComponentVertexProgram.COMPONENT), savedV1.get(ConnectedComponentVertexProgram.COMPONENT));
+            assertEquals("1", savedV1.get(ConnectedComponentVertexProgram.COMPONENT));
             final Map<Object, Object> savedV6 = graph.traversal().V(6).elementMap().next();
             assertEquals(v6.id().toString(), savedV6.get(ConnectedComponentVertexProgram.COMPONENT));
         }
@@ -598,6 +662,45 @@ public class AlgorithmTest {
 
             final Map<Object, Object> savedV1 = graph.traversal().V(1).elementMap().next();
             assertFalse(savedV1.containsKey(ConnectedComponentVertexProgram.COMPONENT));
+        }
+    }
+
+    @Test
+    public void testConnectedComponentsLabelIsMinimumId() {
+        try (final FireflyGraph graph = FireflyGraph.open(config)) {
+            graph.traversal().V().drop().iterate();
+
+            // 20 chains of 10 vertices. Ids are 100..299, so string and numeric order agree. Each chain's vertices
+            // are linked in shuffled order, so the minimum is usually not an end of the chain and is unlikely to be
+            // the first member a worker processes.
+            final int chains = 20;
+            final int chainLength = 10;
+            final Random random = new Random(42);
+            final Map<Object, String> expected = new HashMap<>();
+            for (int c = 0; c < chains; c++) {
+                final List<Integer> ids = new ArrayList<>();
+                for (int i = 0; i < chainLength; i++) {
+                    final int id = 100 + c * chainLength + i;
+                    ids.add(id);
+                    graph.addVertex(T.id, id);
+                    expected.put(id, String.valueOf(100 + c * chainLength));
+                }
+                Collections.shuffle(ids, random);
+                for (int i = 1; i < ids.size(); i++) {
+                    graph.vertices(ids.get(i - 1)).next().addEdge("next", graph.vertices(ids.get(i)).next());
+                }
+            }
+            waitForSummaryUpdate(graph);
+
+            final Map<Object, Object> labels = graph.traversal()
+                    .withComputer().with(QueryParameters.ALLOW_UNFILTERED_ALGORITHM, true)
+                    .with("aerospike.graph.analytics.temp.write.disabled", true)
+                    .with("aerospike.graph.analytics.persist", "MEMORY_ONLY")
+                    .V().connectedComponent().with("gremlin.connectedComponentVertexProgram.saveResults", false)
+                    .toList().stream()
+                    .collect(Collectors.toMap(Vertex::id, v -> v.value(ConnectedComponentVertexProgram.COMPONENT)));
+
+            assertEquals(expected, labels);
         }
     }
 

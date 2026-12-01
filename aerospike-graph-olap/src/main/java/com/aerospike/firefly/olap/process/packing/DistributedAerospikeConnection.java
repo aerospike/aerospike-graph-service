@@ -580,6 +580,26 @@ public class DistributedAerospikeConnection {
         db.checkedPut(null, key, new Bin(GROUP_ID_BIN, groupId));
     }
 
+    // Atomically lower the group id of a record to candidateGroupId if that is smaller (or no id is set yet).
+    // A group's id must be the minimum id of all vertices the group claimed, which keeps component labels
+    // independent of which vertices happened to seed the groups.
+    public void minGroupId(final String recordId, final String candidateGroupId) {
+        final Key key = new Key(namespace, tempSet, recordId);
+
+        final Expression minExp = Exp.build(
+                Exp.cond(
+                        Exp.and(
+                                Exp.binExists(GROUP_ID_BIN),
+                                Exp.le(Exp.stringBin(GROUP_ID_BIN), Exp.val(candidateGroupId))),
+                        Exp.stringBin(GROUP_ID_BIN),
+                        Exp.val(candidateGroupId)
+                )
+        );
+        final Operation writeOp = ExpOperation.write(GROUP_ID_BIN, minExp, ExpWriteFlags.DEFAULT);
+
+        tryWithBackoff(() -> db.read(key, null, new Operation[]{writeOp}));
+    }
+
     public void linkGroups(final Set<String> recordIds, final String otherRecordId) {
         if (recordIds.isEmpty()) {
             return;

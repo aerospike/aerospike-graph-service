@@ -251,7 +251,9 @@ public class PageRankProgram extends AlgorithmProgram {
             return true;
         }
 
-        boolean terminate = memory.getIteration() >= this.maxIterations
+        // Iteration 1 is setup and rank updates start at iteration 2, so run maxIterations + 1 iterations to
+        // perform as many rank updates as TinkerPop's PageRankVertexProgram does for the same PageRank.times.
+        boolean terminate = memory.getIteration() > this.maxIterations
                 // first iteration is setup, so no CONVERGENCE_ERROR
                 || (memory.getIteration() > 1 && memory.<Double>get(CONVERGENCE_ERROR) < this.epsilon);
         // set CONVERGENCE_ERROR for next iteration

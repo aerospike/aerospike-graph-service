@@ -202,6 +202,12 @@ public class ConnectedComponentProgram extends AlgorithmProgram {
             recordId = status.getValue1();
         }
 
+        // Every vertex is claimed by exactly one group (the first visitVertex call on it stores the record id).
+        // Track the minimum id among the vertices this call claims, so that each group's id is the minimum over
+        // all of its members, not just its seed. Merging groups then yields the component's minimum vertex id,
+        // as in TinkerPop's ConnectedComponentVertexProgram. The seed's own id is already stored by createGroup.
+        String claimedMinId = null;
+
         final Set<String> neighbourRecords = new HashSet<>();
 
         final Set<FireflyId> visited = new HashSet<>();
@@ -246,7 +252,11 @@ public class ConnectedComponentProgram extends AlgorithmProgram {
                 if (vRecordId != null) {
                     neighbourRecords.add(vRecordId);
                 } else {
+                    // claimed by this group
                     nextVertices.add((FireflyVertex) v);
+                    if (claimedMinId == null || id.compareTo(claimedMinId) < 0) {
+                        claimedMinId = id;
+                    }
                 }
             }
 
@@ -258,6 +268,10 @@ public class ConnectedComponentProgram extends AlgorithmProgram {
 
             // only use not visited
             current = nextVertices;
+        }
+
+        if (claimedMinId != null) {
+            this.db.minGroupId(recordId, claimedMinId);
         }
 
         this.db.linkGroups(neighbourRecords, recordId);
